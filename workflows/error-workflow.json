@@ -1,0 +1,206 @@
+{
+  "name": "AI Email - Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "4bf5d43b-a7fd-4841-a007-ccf333abb9a1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Classifies the failure: TEMPORARY (retry later) vs PERMANENT (fix config/data first).\nconst cfg = {\n  sheet_id: 'PASTE_GOOGLE_SHEET_ID',\n  telegram_chat_id: 'PASTE_TELEGRAM_CHAT_ID',\n};\nconst d = $input.first().json;\nconst ex = d.execution || {};\nconst err = ex.error || (d.trigger && d.trigger.error) || {};\nconst msg = String(err.message || 'Unknown error');\nconst all = (msg + ' ' + String(err.description || '')).toLowerCase();\n\nconst temporary = /(429|rate limit|quota|too many requests|timeout|timed out|etimedout|econnreset|econnrefused|enotfound|socket hang up|50[0234]|service unavailable|temporar)/.test(all);\nconst permanent = /(401|403|unauthori|forbidden|invalid credentials|invalid_grant|expired|40[04]|bad request|not found|permission)/.test(all);\nconst error_type = temporary ? 'TEMPORARY' : permanent ? 'PERMANENT' : 'UNKNOWN';\n\nlet action = 'Open the execution in n8n, find the red node, read the error.';\nif (/invalid_grant|expired/.test(all)) action = 'Google token expired (Testing mode ~7 days). Reconnect the Google credential.';\nelse if (temporary) action = 'Temporary problem. Wait (quota resets) and re-run the email manually.';\nelse if (permanent) action = 'Fix credentials/IDs/permissions before retrying.';\n\nconst esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst failed_node = ex.lastNodeExecuted || 'unknown';\nconst telegram_text = esc([\n  '\\u274C n8n workflow error',\n  `Workflow: ${(d.workflow && d.workflow.name) || 'unknown'}`,\n  `Node: ${failed_node}`,\n  `Type: ${error_type}`,\n  `Error: ${msg.slice(0, 200)}`,\n  `Action: ${action}`,\n  ex.url ? `Execution: ${ex.url}` : `Execution ID: ${ex.id || '-'}`,\n  'Note: the email may be stuck with status PROCESSING in the log.',\n].join('\\n'));\n\nreturn [{ json: {\n  ...cfg,\n  timestamp: new Date().toISOString(),\n  workflow_name: (d.workflow && d.workflow.name) || 'unknown',\n  execution_id: ex.id || '',\n  execution_url: ex.url || '',\n  failed_node,\n  error_type,\n  error_message: msg.slice(0, 300),\n  recommended_action: action,\n  telegram_text,\n} }];"
+      },
+      "id": "6757b6e7-094a-4eaf-a321-6ef0e7059212",
+      "name": "Classify Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.sheet_id }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "errors",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "workflow_name": "={{ $json.workflow_name }}",
+            "execution_id": "={{ $json.execution_id }}",
+            "execution_url": "={{ $json.execution_url }}",
+            "failed_node": "={{ $json.failed_node }}",
+            "error_type": "={{ $json.error_type }}",
+            "error_message": "={{ $json.error_message }}",
+            "recommended_action": "={{ $json.recommended_action }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "failed_node",
+              "displayName": "failed_node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_type",
+              "displayName": "error_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0d36823b-9747-431b-8b07-7b314a4bf5f1",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Classify Error').first().json.telegram_chat_id }}",
+        "text": "={{ $('Classify Error').first().json.telegram_text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "9da3a549-fdb2-4637-9255-93e9c0090c53",
+      "name": "Notify Admin",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Classify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Error": {
+      "main": [
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
