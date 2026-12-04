@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+**/.tokens/
+**/server/data/
+*.log
+.DS_Store
+Thumbs.db
+n8n-backup-PRIVATNO/
+.claude/
