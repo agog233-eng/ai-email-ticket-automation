@@ -4,6 +4,11 @@
 - Google OAuth app runs in **Testing** mode with a single test user. Secrets are never committed; only sanitized workflow JSON is in this repo.
 - Private n8n backups (with real IDs) stay outside the repository.
 
+## Privacy: what the log stores
+- The Google Sheets log does **not** store the email text (body).
+- It **does** store per email: `sender_email`, `subject` (truncated to 120 characters), classification and routing fields, a short AI-generated `summary` (max. 300 characters) and `recommended_action` (both added for the dashboard; the recommended action is a fixed per-category instruction from the routing rules, not AI text). `review_reason` can contain a short AI-written reason.
+- Trello card descriptions contain the summary, customer intent and missing information; Gmail drafts contain the AI reply. With real customers this is personal data and needs a retention/deletion policy (not part of this MVP).
+
 ## Free-tier / platform limits
 - OAuth Testing mode → Google refresh token expires about every 7 days → reconnect Gmail + Sheets credentials.
 - Gemini free tier: 15 RPM / 500 RPD for `gemini-3.5-flash-lite` (AI Studio, 2026-11-29); limits can change without notice. Free-tier data may be used by Google → synthetic data only.
@@ -37,7 +42,7 @@
 - **Silent trigger detection is indirect:** an expired n8n Gmail credential starts no execution, so the error workflow cannot alert. The dashboard warns when the newest log row is older than a configurable threshold (default 24 h). A genuinely quiet inbox triggers the same warning.
 - **Open/Resolved tickets are a snapshot** of the Trello board (no history of card moves), so they have no "vs. previous period" comparison. Period comparisons are shown only once the log covers the whole previous period.
 - **Board cards are counted as they are:** cards whose log rows were deleted still count as open tickets until archived in Trello.
-- **Search** covers sender email, subject, ticket ref and AI summary (not the email body, which is never stored).
+- **Search** covers sender email, subject, ticket ref and AI summary — the fields stored in the log. The email body is not searchable because the log does not store it.
 - **Sender names and snippets** come from Gmail on demand (current page only, cached 60 s); if Gmail is unreachable the list falls back to the sender email.
 - **Status changes** move Trello cards only between the 5 known lists; manual list renames in Trello break that until the names match again.
 - **Time saved** is an estimate based on an editable assumption, not a measurement.

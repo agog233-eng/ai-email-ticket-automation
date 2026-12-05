@@ -80,7 +80,7 @@ export function buildConfig(env) {
       workflowId: idLike(
         'N8N_WORKFLOW_ID',
         /^[A-Za-z0-9]{8,32}$/,
-        'expected an ID like "Gf1Vhu0eXO0ZJYRF"',
+        'expected an ID like "AbCdEf1234567890"',
       ),
     },
     timeSavedMinutesPerEmail: int('TIME_SAVED_MINUTES_PER_EMAIL', 4, 0, 120),

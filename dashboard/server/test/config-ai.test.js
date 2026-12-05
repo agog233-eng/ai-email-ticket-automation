@@ -23,7 +23,7 @@ test('buildConfig: invalid values produce warnings and safe defaults', () => {
 });
 
 test('buildConfig: n8n configured only with key + workflow id', () => {
-  const { config } = buildConfig({ N8N_API_KEY: 'k', N8N_WORKFLOW_ID: 'Gf1Vhu0eXO0ZJYRF' });
+  const { config } = buildConfig({ N8N_API_KEY: 'k', N8N_WORKFLOW_ID: 'AbCdEf1234567890' });
   assert.equal(config.configured.n8n, true);
 });
 

@@ -116,6 +116,8 @@ usage low.
 Prerequisites: Node.js 20+ (tested on 24), a local n8n instance, a Google account for testing, a free
 Trello account, a Telegram bot.
 
+> Tested on the author's machine (Windows, n8n 2.32.6 in Docker, Node 24); not yet verified on a clean install.
+
 ### 1. Google Sheet, Trello, Gmail, Telegram
 1. **Google Sheet "AI Email Log"** with two tabs:
    - `log` — header row: `message_id, thread_id, received_at, processed_at, sender_email, subject, status, primary_category, secondary_categories, priority, ai_suggested_priority, priority_rule, sentiment, language, department, requires_human_review, review_reason, ticket_ref, ticket_url, draft_status, notify_status, ai_provider, ai_status, input_tokens, output_tokens, duration_ms, attempt, error, ticket_id, draft_id, summary, recommended_action`
@@ -178,7 +180,9 @@ More details and the API reference: [`dashboard/README.md`](dashboard/README.md)
 - Secrets only in `dashboard/server/.env` and `dashboard/server/.tokens/` (git-ignored). The frontend never sees a key and never calls Google, Trello or Telegram directly.
 - Backend bound to `127.0.0.1`; Host/Origin checks block DNS-rebinding and cross-site requests; all inputs are validated and whitelisted (e.g. only the 5 Trello list names; only cards on the configured board can be moved).
 - Google access is **read-only** (`gmail.readonly`, `spreadsheets.readonly`); OAuth uses a CSRF `state` (stored hashed, 10-minute expiry).
-- Email content is rendered as escaped plain text, fetched on demand and only cached in memory (≤ 60 s). No email body is stored by the dashboard or written to the Sheet.
+- **What the Google Sheets log stores:** it does **not** store the email text (body). Per email it stores metadata and short derived fields: `sender_email`, `subject` (truncated to 120 characters), classification and routing fields, a short **AI-generated `summary`** (max. 300 characters) and a **`recommended_action`** — both added for the dashboard; the recommended action is a fixed per-category instruction from the routing rules, not AI text. `review_reason` can contain a short AI-written reason (e.g. "contains sensitive personal data").
+- Other places with derived data: the Trello card description (summary, customer intent, missing information) and the Gmail draft (the AI reply).
+- The dashboard itself stores no email content: it fetches the original email from Gmail on demand, renders it as escaped plain text and keeps it only in memory (≤ 60 s). On disk it keeps only the Google token and its settings.
 - No endpoint can send email or Telegram messages; the dashboard never calls AI providers.
 - Only synthetic data in fixtures, docs and screenshots. Workflow exports are sanitised (`PASTE_…` placeholders, no credential IDs).
 

@@ -71,6 +71,17 @@ All responses are JSON; errors use `{ "error": { "code", "message" } }`.
 | POST      | `/api/settings/cache/clear`                              | Drop in-memory caches                                                                                         |
 | GET       | `/auth/google`, `/auth/google/callback`                  | One-time OAuth consent                                                                                        |
 
+## What data is stored where
+
+- **Google Sheets log (written by n8n):** no email text (body). Per email it stores `sender_email`, `subject`
+  (truncated to 120 characters), classification and routing fields, a short AI-generated `summary`
+  (max. 300 characters) and `recommended_action` — both added for this dashboard; the recommended action is a
+  fixed per-category instruction from the routing rules, not AI text. `review_reason` can contain a short
+  AI-written reason.
+- **Dashboard:** stores no email content. The original email and the draft are fetched from Gmail on demand,
+  rendered as escaped plain text and kept in memory for at most 60 s. On disk it only keeps the Google token,
+  hashed OAuth states and its settings (all git-ignored).
+
 ## Data linking (how the pieces connect)
 
 | Need                   | Primary                                | Fallback for older log rows                                        |
