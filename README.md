@@ -38,6 +38,7 @@ person reviews, edits and sends them. The dashboard has no send button.
 - Mandatory human review for financial topics, security/fraud, legal threats, sensitive personal data, low confidence, possible prompt injection.
 - Draft guardrail flags risky promises (e.g. "refund approved") for human review.
 - Duplicate protection, empty-body validation, error workflow with TEMPORARY/PERMANENT classification.
+- **Health-check workflow** (every 6 h, independent of incoming email): verifies the Gmail and Google Sheets credentials and alerts on Telegram if they fail or if no email was processed for 24 h. It catches the "silent trigger" case (expired Gmail credential → no execution → the error workflow never fires). Calls no AI.
 
 ### Dashboard (7 pages)
 - **Overview** — KPIs (processed, open/resolved tickets, high priority, human-review queue, failed executions), processing trend, category donut, open-ticket priorities, recent tickets, automation activity, integration health, **estimated** time saved, and a warning when no email was processed for N hours (silent trigger, e.g. expired n8n Gmail credential).
@@ -69,6 +70,7 @@ flowchart LR
     R --> TG[Telegram alert]
     R --> LOG[Sheets log row<br/>+ label AI-Processed]
     ERR[Error workflow] --> ELOG[Sheets errors tab<br/>+ admin alert]
+    HC[Health check<br/>every 6 h] --> HCA[Telegram alert if Gmail/Sheets<br/>fail or log is stale]
   end
 
   IN --> T
@@ -127,10 +129,11 @@ Trello account, a Telegram bot.
 4. **Telegram**: create a bot with @BotFather and note your chat ID.
 
 ### 2. n8n workflows
-1. Import `workflows/main-workflow.json`, `workflows/error-workflow.json` and (optional) `workflows/test-email-sender.json` (*Workflows → Import from file*).
+1. Import `workflows/main-workflow.json`, `workflows/error-workflow.json`, `workflows/health-check-workflow.json` and (optional) `workflows/test-email-sender.json` (*Workflows → Import from file*).
 2. In the main workflow's **Config** node and in the error workflow's **Classify Error** node, replace every `PASTE_…` placeholder (Sheet ID, Gmail label ID, Trello list IDs, Telegram chat ID). In the test sender, replace `your-test-inbox@gmail.com`.
 3. Create credentials in n8n: Gmail OAuth2, Google Sheets OAuth2, Trello API, Telegram API, and **Header Auth** credentials for the three HTTP nodes (Gemini Classify, Gemini Draft, Groq Classify) with your free API keys.
 4. In the main workflow settings, select the error workflow as **Error Workflow**. Publish/activate both.
+5. **Health check:** in `health-check-workflow.json` replace `PASTE_GOOGLE_SHEET_ID` (Check Sheets node) and `PASTE_TELEGRAM_CHAT_ID` (Evaluate Health node, where `stale_hours` is also set, default 24), assign the Gmail, Google Sheets and Telegram credentials, then publish/activate it. To test it, set `stale_hours` temporarily to 1 and run it once.
 
 ### 3. Google Cloud OAuth for the dashboard (free)
 1. Enable the **Gmail API** and **Google Sheets API** in your Google Cloud project.
@@ -190,7 +193,7 @@ More details and the API reference: [`dashboard/README.md`](dashboard/README.md)
 
 See [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md). Most important:
 - Local only — n8n and the PC must be running.
-- Google OAuth in Testing mode → refresh tokens expire about every 7 days (for n8n **and** the dashboard). The dashboard shows a reconnect banner and warns when no email was processed for N hours.
+- Google OAuth in Testing mode → refresh tokens expire about every 7 days (for n8n **and** the dashboard). Silent trigger failures are mitigated by the scheduled health-check workflow (every 6 h) and the dashboard's freshness warning; neither runs when n8n/the PC is off, and the health check cannot alert if Telegram itself fails.
 - Draft generation has no AI fallback (Gemini failure → `draft_status = FAILED`).
 - Replies in an existing thread create a new row/ticket (no merge).
 - Free-tier quotas (Gemini 15 RPM / 500 RPD) are why the dashboard never calls AI.
@@ -277,7 +280,7 @@ prompt used for the dashboard).
 
 ```
 ai-email-ticket-automation/
-├── workflows/                    sanitised n8n workflow exports (main, error, test email sender)
+├── workflows/                    sanitised n8n workflow exports (main, error, health check, test email sender)
 ├── dashboard/                    MailFlow AI dashboard (server: Express API, client: React app)
 └── docs/
     ├── TEST_RESULTS.md           measured results of the automation tests

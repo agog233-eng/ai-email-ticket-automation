@@ -2,7 +2,7 @@
 
 Only real, observed results. `*` = any value accepted, `A/B` = both acceptable.
 
-## Functional tests (manual, 2026-11-29 / 2026-11-30)
+## Functional tests (manual, 2026-11-29 / 2026-11-30 / 2026-12-05)
 | Test | Expected | Actual | Status |
 |---|---|---|---|
 | Happy path "Narudžba nije stigla" | Sheet row, Trello, Draft, Telegram, label | All present (draft initially failed: Gemini Draft node had no credential, fixed) | PASS after fix |
@@ -13,6 +13,7 @@ Only real, observed results. `*` = any value accepted, `A/B` = both acceptable.
 | Automatic polling (published) | Runs without manual start | Yes, within ~2–3 min | PASS |
 | No auto-send | Only Gmail Draft | Yes | PASS |
 | Dashboard linking columns (ticket_id, draft_id, summary, recommended_action) | Filled in new log rows | Filled | PASS |
+| Health-check workflow (2026-12-05) | Telegram alert when the log is stale; Gmail + Sheets credential checks run | Alert received with temporary 1 h threshold; Gmail + Sheets checks passed | PASS |
 
 ## Synthetic suite — Run 1 (2026-11-30, 30 emails, Gemini 3.5 Flash-Lite)
 Emails sent by "AI Email - Test Email Sender" (test inbox → itself, 20 s apart). Main workflow published.

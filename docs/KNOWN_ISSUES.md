@@ -39,7 +39,7 @@
 ## Dashboard (MailFlow AI)
 - **Local only:** frontend on `localhost:3000`, backend on `127.0.0.1:3001`; not deployed anywhere.
 - **Separate Google login:** the dashboard and n8n each have their own OAuth token. Both expire about every 7 days in Testing mode. The dashboard shows a reconnect banner for its own token; it cannot see n8n's token.
-- **Silent trigger detection is indirect:** an expired n8n Gmail credential starts no execution, so the error workflow cannot alert. The dashboard warns when the newest log row is older than a configurable threshold (default 24 h). A genuinely quiet inbox triggers the same warning.
+- **Silent trigger failure** (an expired n8n Gmail credential starts no execution, so the error workflow cannot alert): Mitigated by a scheduled health-check workflow (every 6 h) + dashboard freshness warning. Limits: does not run when n8n/PC is off; cannot alert if Telegram itself fails. A genuinely quiet inbox triggers the same "no email processed" warning.
 - **Open/Resolved tickets are a snapshot** of the Trello board (no history of card moves), so they have no "vs. previous period" comparison. Period comparisons are shown only once the log covers the whole previous period.
 - **Board cards are counted as they are:** cards whose log rows were deleted still count as open tickets until archived in Trello.
 - **Search** covers sender email, subject, ticket ref and AI summary — the fields stored in the log. The email body is not searchable because the log does not store it.

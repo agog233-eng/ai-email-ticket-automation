@@ -1,0 +1,214 @@
+{
+  "name": "MailFlow AI - Health Check",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## MailFlow AI - Health Check\nRuns every 6 h. Alerts on Telegram if the Gmail or Sheets credential fails or no email was processed for `stale_hours`.\n\n**Limits:** does not run when n8n/PC is off; cannot alert if Telegram fails. Calls no AI (no quota used).",
+        "height": 200,
+        "width": 520,
+        "color": 4
+      },
+      "id": "573c3ceb-fc7d-49ae-91e2-4652bf172f89",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "52b2b78b-2f5a-4a5b-b467-c841d178f199",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        48,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 1,
+        "filters": {}
+      },
+      "id": "65e475c7-79fc-4746-9dde-c6389cd2656e",
+      "name": "Check Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        272,
+        320
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "PASTE_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "log",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "af1da71d-5c13-4ee1-a833-fc3f7a7c50e2",
+      "name": "Check Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        320
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// HEALTH CHECK - runs on a schedule, independent of incoming emails.\n// Detects: Gmail credential broken, Google Sheets credential broken, no email processed for too long.\n// Limitations: does not run if n8n / the PC is off; cannot alert if Telegram itself fails.\nconst cfg = {\n  stale_hours: 24,                         // alert if newest processed email is older than this\n  telegram_chat_id: 'PASTE_TELEGRAM_CHAT_ID',\n};\n\nconst errOf = items => {\n  const bad = items.find(i => i.json && i.json.error);\n  if (!bad) return null;\n  const e = bad.json.error;\n  return String((e && (e.message || e.description)) || e).slice(0, 200);\n};\n\nconst gmailError = errOf($('Check Gmail').all());\nconst sheetsItems = $('Check Sheets').all();\nconst sheetsError = errOf(sheetsItems);\n\nconst problems = [];\nif (gmailError) problems.push(`Gmail credential: ${gmailError}`);\nif (sheetsError) problems.push(`Google Sheets credential: ${sheetsError}`);\n\nlet newest = null;\nif (!sheetsError) {\n  for (const i of sheetsItems) {\n    const r = i.json || {};\n    if (!r.message_id) continue;\n    const t = Date.parse(r.received_at || r.processed_at || '');\n    if (!Number.isNaN(t) && (newest === null || t > newest)) newest = t;\n  }\n  if (newest === null) {\n    problems.push('Log has no processed emails yet.');\n  } else {\n    const hours = (Date.now() - newest) / 36e5;\n    if (hours > cfg.stale_hours) {\n      problems.push(`No email processed for ${hours.toFixed(1)} h (threshold ${cfg.stale_hours} h). Check the Gmail Trigger / credential, or there were simply no emails.`);\n    }\n  }\n}\n\nconst esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst telegram_text = esc([\n  '\\u{1FA7A} MailFlow AI health check: PROBLEM',\n  ...problems.map(p => '- ' + p),\n  'Fix: n8n > Credentials > Reconnect, then Publish the main workflow.',\n].join('\\n'));\n\nreturn [{ json: {\n  healthy: problems.length === 0,\n  problems,\n  newest_processed_at: newest ? new Date(newest).toISOString() : null,\n  checked_at: new Date().toISOString(),\n  telegram_chat_id: cfg.telegram_chat_id,\n  telegram_text,\n} }];"
+      },
+      "id": "eea48eac-eeec-4d1c-8e13-990a2053965b",
+      "name": "Evaluate Health",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ca9d36ca-330e-435d-bc0c-28e18c907b0e",
+              "leftValue": "={{ $json.healthy }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "163ac87b-04d4-43c1-a851-d47d88104551",
+      "name": "Problem?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        928,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "={{ $json.telegram_text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "f5235b58-175c-4bc9-a2af-167718cfd397",
+      "name": "Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        224
+      ]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Check Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Gmail": {
+      "main": [
+        [
+          {
+            "node": "Check Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Sheets": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Health": {
+      "main": [
+        [
+          {
+            "node": "Problem?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Problem?": {
+      "main": [
+        [
+          {
+            "node": "Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
