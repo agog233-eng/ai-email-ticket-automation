@@ -227,13 +227,28 @@ about real savings.
 
 ## Screenshots
 
-Screenshots will be added in [`docs/screenshots/`](docs/screenshots/README.md) (synthetic data only):
+Real screenshots of the running dashboard with synthetic test emails. Email addresses are masked with the
+dashboard's privacy mode (`?privacy=1`).
 
-| Overview | Smart Inbox |
-|---|---|
-| `docs/screenshots/overview.png` *(placeholder)* | `docs/screenshots/smart-inbox.png` *(placeholder)* |
-| **Tickets (board)** | **Analytics** |
-| `docs/screenshots/tickets-board.png` *(placeholder)* | `docs/screenshots/analytics.png` *(placeholder)* |
+**Overview**
+
+![Overview](docs/screenshots/overview.png)
+
+**Smart Inbox** — original email, AI intelligence, Trello ticket and draft in one place
+
+![Smart Inbox](docs/screenshots/smart-inbox.png)
+
+**Tickets (board view)**
+
+![Tickets board](docs/screenshots/tickets-board.png)
+
+**Analytics** — measured from the live log
+
+![Analytics](docs/screenshots/analytics.png)
+
+**Settings — Integration Health** (real checks, nothing is fake-green)
+
+![Integration Health](docs/screenshots/integration-health.png)
 
 ### Design reference (AI-generated mockups)
 

@@ -10,6 +10,10 @@ import App from './App';
 import { ToastProvider } from './components/ui';
 import { HealthProvider } from './hooks/HealthProvider';
 import { CountsProvider } from './hooks/CountsProvider';
+import { initPrivacyMode } from './lib/privacy';
+
+// ?privacy=1 masks all email addresses on screen (for demos and screenshots).
+initPrivacyMode();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -103,6 +103,11 @@ dashboard/
         └── lib/              API client, formatting, labels, constants
 ```
 
+## Privacy mode (demos & screenshots)
+
+Open any page with `?privacy=1` to mask every email address on screen (`•••••@•••••`, including tooltips).
+It is remembered for the browser tab; `?privacy=0` turns it off. Display-only: no data is changed or sent.
+
 ## Troubleshooting
 
 | Symptom                                                    | Fix                                                                                          |
