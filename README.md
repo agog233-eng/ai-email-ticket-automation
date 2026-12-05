@@ -113,7 +113,7 @@ usage low.
 
 ## Setup
 
-Prerequisites: Node.js 20+ (tested with 24), a local n8n instance, a Google account for testing, a free
+Prerequisites: Node.js 20+ (tested on 24), a local n8n instance, a Google account for testing, a free
 Trello account, a Telegram bot.
 
 ### 1. Google Sheet, Trello, Gmail, Telegram
@@ -202,7 +202,7 @@ See [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md). Most important:
 | Primary category correct | 27/30 (90%) |
 | Final priority correct | 30/30 (100%) |
 | Draft created/skipped as expected | 30/30 (100%) |
-| Unauthorised emails sent | 0 |
+| Emails sent automatically | 0 — by design the system can only create Gmail drafts (human-in-the-loop) |
 | Avg processing time per email | 7.6 s (max 10.3 s) |
 | Avg tokens per classification | 664 in / 299 out |
 
@@ -279,7 +279,7 @@ ai-email-ticket-automation/
     ├── TEST_RESULTS.md           measured results of the automation tests
     ├── KNOWN_ISSUES.md           limitations of the automation and the dashboard
     ├── design/                   design reference (AI-generated mockups)
-    ├── screenshots/              real screenshots (to be added)
+    ├── screenshots/              real screenshots
     └── ai-assisted-development/  how the project was built + the master prompt
 ```
 
